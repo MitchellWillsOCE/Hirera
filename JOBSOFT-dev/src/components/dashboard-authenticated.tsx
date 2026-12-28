@@ -590,7 +590,7 @@ export function DashboardAuthenticated({ user }: DashboardAuthenticatedProps) {
 
   const loadJobs = async () => {
     try {
-      const response = await fetch('/api/jobs', {
+      const response = await fetch('/api/jobs?limit=50&orderBy=appliedDate&orderDirection=desc', {
         credentials: 'include',
         headers: {
           'Content-Type': 'application/json',
@@ -878,6 +878,7 @@ export function DashboardAuthenticated({ user }: DashboardAuthenticatedProps) {
                 >
                   <Button
                     onClick={() => setShowJobForm(true)}
+                    aria-label="Add Job"
                     className="h-9 sm:h-10 px-3 sm:px-4 bg-gradient-to-r from-blue-600 to-purple-600 hover:from-blue-700 hover:to-purple-700"
                   >
                     <motion.div

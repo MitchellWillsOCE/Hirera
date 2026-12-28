@@ -1,0 +1,129 @@
+{
+  "variant": "landscape",
+  "viewport": {
+    "width": 1600,
+    "height": 1000
+  },
+  "deviceScaleFactor": 2,
+  "videoSize": {
+    "width": 3200,
+    "height": 2000
+  },
+  "durationSec": 71.69,
+  "clicks": [
+    {
+      "t": 3.13,
+      "x": 1356,
+      "y": 218,
+      "label": "Open friends leaderboard"
+    },
+    {
+      "t": 9.69,
+      "x": 707,
+      "y": 64,
+      "label": "Go to landing page"
+    },
+    {
+      "t": 13.31,
+      "x": 2821,
+      "y": 64,
+      "label": "Open sign in"
+    },
+    {
+      "t": 18.24,
+      "x": 1600,
+      "y": 1250,
+      "label": "Sign in as Alex Demo"
+    },
+    {
+      "t": 23.51,
+      "x": 2989,
+      "y": 362,
+      "label": "Open add job form"
+    },
+    {
+      "t": 29.89,
+      "x": 2098,
+      "y": 1810,
+      "label": "Save new job application"
+    },
+    {
+      "t": 33.09,
+      "x": 394,
+      "y": 798,
+      "label": "Move job to Interview"
+    },
+    {
+      "t": 35.2,
+      "x": 396,
+      "y": 1016,
+      "label": "Move job to Interview → option"
+    },
+    {
+      "t": 38.26,
+      "x": 1356,
+      "y": 218,
+      "label": "Open leaderboards after applying"
+    },
+    {
+      "t": 42.46,
+      "x": 2825,
+      "y": 366,
+      "label": "Show friends leaderboard (rank up)"
+    },
+    {
+      "t": 46.34,
+      "x": 3008,
+      "y": 366,
+      "label": "Show global leaderboard"
+    },
+    {
+      "t": 50.43,
+      "x": 800,
+      "y": 218,
+      "label": "Open goal setting"
+    },
+    {
+      "t": 53.51,
+      "x": 2953,
+      "y": 362,
+      "label": "Open new goal form"
+    },
+    {
+      "t": 56.09,
+      "x": 621,
+      "y": 1510,
+      "label": "Select Applications goal"
+    },
+    {
+      "t": 58.18,
+      "x": 623,
+      "y": 1600,
+      "label": "Select Applications goal → option"
+    },
+    {
+      "t": 60.77,
+      "x": 2579,
+      "y": 1510,
+      "label": "Select Weekly period"
+    },
+    {
+      "t": 62.84,
+      "x": 2580,
+      "y": 1600,
+      "label": "Select Weekly period → option"
+    },
+    {
+      "t": 64.91,
+      "x": 257,
+      "y": 1622,
+      "label": "Create weekly goal of 5 applications"
+    },
+    {
+      "t": 68.06,
+      "x": 1356,
+      "y": 218,
+      "label": "End on leaderboard"
+    }
+  ]
+}

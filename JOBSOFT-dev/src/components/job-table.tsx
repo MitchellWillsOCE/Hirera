@@ -122,15 +122,19 @@ export function JobTable({
                       </div>
                       {job.tags.length > 0 && (
                         <div className="mt-1 flex flex-wrap gap-1">
-                          {job.tags.slice(0, 2).map((tag, tagIndex) => (
+                          {job.tags.slice(0, 2).map((tag, tagIndex) => {
+                            const tagName = typeof tag === 'string' ? tag : (tag as any)?.tag?.name || ''
+                            if (!tagName) return null
+                            return (
                             <Badge
                               key={tagIndex}
                               variant="secondary"
                               className="text-xs"
                             >
-                              {tag}
+                              {tagName}
                             </Badge>
-                          ))}
+                            )
+                          })}
                           {job.tags.length > 2 && (
                             <Badge variant="outline" className="text-xs">
                               +{job.tags.length - 2}

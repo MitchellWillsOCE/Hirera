@@ -1,0 +1,11 @@
+[
+  {
+    "name": "portrait",
+    "mp4": "raw-portrait.mp4",
+    "webm": "raw-portrait.webm",
+    "clicks": "clicks-portrait.json",
+    "clickCount": 19,
+    "durationSec": 70.81,
+    "sizeBytes": 2067133
+  }
+]
