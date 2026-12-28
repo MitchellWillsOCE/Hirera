@@ -278,8 +278,162 @@ export const lastNames = [
   'Pereira', 'Lima', 'Gomes', 'Costa', 'Ribeiro', 'Almeida', 'Cardoso'
 ]
 
+function daysAgo(n: number): Date {
+  const d = new Date()
+  d.setDate(d.getDate() - n)
+  d.setHours(10, 0, 0, 0)
+  return d
+}
+
+/** Demo walkthrough user — Alex Demo with Brisbane/Melbourne IT & cloud roles */
+export const demoAlexApplications: Omit<MockJobApplication, 'tags'>[] = [
+  {
+    jobTitle: 'IT Support Officer',
+    company: 'Atlassian',
+    location: 'Brisbane, QLD',
+    salary: 72000,
+    salaryCurrency: 'AUD',
+    notes: 'Saved listing — hybrid role supporting Jira Cloud admins.',
+    status: 'applied',
+    priority: 'medium',
+    appliedDate: daysAgo(55),
+  },
+  {
+    jobTitle: 'Junior Cloud Support Engineer',
+    company: 'Amazon Web Services',
+    location: 'Melbourne, VIC',
+    salary: 85000,
+    salaryCurrency: 'AUD',
+    notes: 'Applied via AWS careers portal.',
+    status: 'applied',
+    priority: 'high',
+    appliedDate: daysAgo(48),
+  },
+  {
+    jobTitle: 'Service Desk Analyst',
+    company: 'Suncorp',
+    location: 'Brisbane, QLD',
+    salary: 68000,
+    salaryCurrency: 'AUD',
+    notes: 'Phone screen completed; waiting on next steps.',
+    status: 'screening',
+    priority: 'medium',
+    appliedDate: daysAgo(42),
+  },
+  {
+    jobTitle: 'Junior Cloud Engineer',
+    company: 'Microsoft',
+    location: 'Melbourne, VIC',
+    salary: 90000,
+    salaryCurrency: 'AUD',
+    notes: 'Technical interview scheduled with Azure team.',
+    status: 'interview',
+    priority: 'high',
+    appliedDate: daysAgo(38),
+  },
+  {
+    jobTitle: 'IT Support Specialist',
+    company: 'Canva',
+    location: 'Melbourne, VIC',
+    salary: 75000,
+    salaryCurrency: 'AUD',
+    notes: 'Offer received — reviewing hybrid package.',
+    status: 'offer',
+    priority: 'high',
+    appliedDate: daysAgo(35),
+  },
+  {
+    jobTitle: 'Desktop Support Technician',
+    company: 'Flight Centre',
+    location: 'Brisbane, QLD',
+    salary: 65000,
+    salaryCurrency: 'AUD',
+    notes: 'Rejected after skills assessment.',
+    status: 'rejected',
+    priority: 'low',
+    appliedDate: daysAgo(30),
+  },
+  {
+    jobTitle: 'Junior DevOps / Cloud Support',
+    company: 'REA Group',
+    location: 'Melbourne, VIC',
+    salary: 88000,
+    salaryCurrency: 'AUD',
+    notes: 'Saved for later — strong culture fit notes.',
+    status: 'applied',
+    priority: 'medium',
+    appliedDate: daysAgo(24),
+  },
+  {
+    jobTitle: 'Cloud Operations Analyst',
+    company: 'Telstra',
+    location: 'Melbourne, VIC',
+    salary: 82000,
+    salaryCurrency: 'AUD',
+    notes: 'Applied; recruiter follow-up pending.',
+    status: 'applied',
+    priority: 'medium',
+    appliedDate: daysAgo(18),
+  },
+  {
+    jobTitle: 'IT Service Desk Officer',
+    company: 'Queensland Health',
+    location: 'Brisbane, QLD',
+    salary: 70000,
+    salaryCurrency: 'AUD',
+    notes: 'Screening call booked for next week.',
+    status: 'screening',
+    priority: 'medium',
+    appliedDate: daysAgo(14),
+  },
+  {
+    jobTitle: 'Junior Azure Support Engineer',
+    company: 'Accenture',
+    location: 'Brisbane, QLD',
+    salary: 78000,
+    salaryCurrency: 'AUD',
+    notes: 'Panel interview with cloud practice lead.',
+    status: 'interview',
+    priority: 'high',
+    appliedDate: daysAgo(10),
+  },
+  {
+    jobTitle: 'IT Support Analyst',
+    company: 'NAB',
+    location: 'Melbourne, VIC',
+    salary: 73000,
+    salaryCurrency: 'AUD',
+    notes: 'Rejected — looking for more banking domain experience.',
+    status: 'rejected',
+    priority: 'low',
+    appliedDate: daysAgo(7),
+  },
+  {
+    jobTitle: 'Associate Cloud Engineer',
+    company: 'Deloitte Digital',
+    location: 'Brisbane, QLD',
+    salary: 86000,
+    salaryCurrency: 'AUD',
+    notes: 'Offer stage — negotiating start date.',
+    status: 'offer',
+    priority: 'high',
+    appliedDate: daysAgo(3),
+  },
+]
+
 // Predefined user profiles for more realistic data
 export const mockUserProfiles: MockUser[] = [
+  {
+    username: 'alex_demo',
+    email: 'alex@example.com',
+    password: 'password123',
+    firstName: 'Alex',
+    lastName: 'Demo',
+    country: 'AU',
+    isPublic: true,
+    applicationCount: 12,
+    successRate: 25
+  },
   {
     username: 'sarah_tech',
     email: 'sarah.johnson@example.com',

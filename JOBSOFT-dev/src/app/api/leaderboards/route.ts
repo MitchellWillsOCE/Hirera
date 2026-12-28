@@ -20,26 +20,23 @@ interface LeaderboardUser {
 export async function GET(request: NextRequest) {
   try {
     const session = await auth()
-    
+
     if (!session?.user?.id) {
-      return NextResponse.json(
-        { error: 'Unauthorized' },
-        { status: 401 }
-      )
+      return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
     }
 
     const { searchParams } = new URL(request.url)
-    const metric = searchParams.get('metric') || 'totalApps'
-    const period = searchParams.get('period') || 'monthly'
+    const metric = searchParams.get('metric') || 'applications'
+    const period = searchParams.get('period') || 'all'
     const country = searchParams.get('country')
-    const limit = parseInt(searchParams.get('limit') || '10')
+    const scope = searchParams.get('scope') || 'global' // 'friends' | 'global'
+    const limit = parseInt(searchParams.get('limit') || '50', 10)
 
-    // Calculate date filter based on period
-    let dateFilter = {}
+    let dateFilter: Record<string, unknown> = {}
     if (period !== 'all') {
       const now = new Date()
-      let cutoffDate = new Date()
-      
+      const cutoffDate = new Date()
+
       switch (period) {
         case 'week':
           cutoffDate.setDate(now.getDate() - 7)
@@ -54,19 +51,28 @@ export async function GET(request: NextRequest) {
           cutoffDate.setFullYear(now.getFullYear() - 1)
           break
       }
-      
+
       dateFilter = {
         appliedDate: {
-          gte: cutoffDate
-        }
+          gte: cutoffDate,
+        },
       }
     }
 
-    // Get users with their job application statistics
+    let allowedUserIds: string[] | null = null
+    if (scope === 'friends') {
+      const friendships = await prisma.friendship.findMany({
+        where: { userId: session.user.id },
+        select: { friendId: true },
+      })
+      allowedUserIds = [session.user.id, ...friendships.map((f) => f.friendId)]
+    }
+
     const users = await prisma.user.findMany({
       where: {
         isPublic: true,
-        ...(country && country !== 'all' && { country })
+        ...(country && country !== 'all' && { country }),
+        ...(allowedUserIds && { id: { in: allowedUserIds } }),
       },
       select: {
         id: true,
@@ -81,130 +87,126 @@ export async function GET(request: NextRequest) {
             id: true,
             status: true,
             appliedDate: true,
-            lastUpdated: true
-          }
+            lastUpdated: true,
+          },
         },
-        _count: {
-          select: {
-            jobApplications: {
-              where: dateFilter
-            }
-          }
-        }
-      }
+      },
     })
 
-    // Calculate statistics for each user
-    const leaderboardData: LeaderboardUser[] = users.map(user => {
-      const applications = user.jobApplications
-      const totalApplications = applications.length
-      
-      if (totalApplications === 0) {
+    const leaderboardData: LeaderboardUser[] = users
+      .map((user) => {
+        const applications = user.jobApplications
+        const totalApplications = applications.length
+
+        if (totalApplications === 0) {
+          return {
+            id: user.id,
+            username: user.username,
+            firstName: user.firstName || '',
+            lastName: user.lastName || '',
+            country: user.country || 'US',
+            totalApplications: 0,
+            successRate: 0,
+            interviewRate: 0,
+            offerCount: 0,
+            avgResponseTime: 0,
+            lastActive: user.updatedAt,
+            rank: 0,
+          }
+        }
+
+        const interviews = applications.filter((app) =>
+          ['INTERVIEW', 'OFFER', 'EMPLOYED'].includes(app.status)
+        ).length
+
+        const offers = applications.filter((app) =>
+          ['OFFER', 'EMPLOYED'].includes(app.status)
+        ).length
+
+        const responseTimes = applications
+          .filter((app) => app.status !== 'APPLIED')
+          .map((app) => {
+            const applied = new Date(app.appliedDate).getTime()
+            const responded = new Date(app.lastUpdated).getTime()
+            return Math.ceil((responded - applied) / (1000 * 60 * 60 * 24))
+          })
+
+        const avgResponseTime =
+          responseTimes.length > 0
+            ? Math.round(
+                responseTimes.reduce((sum, time) => sum + time, 0) / responseTimes.length
+              )
+            : 0
+
         return {
           id: user.id,
           username: user.username,
           firstName: user.firstName || '',
           lastName: user.lastName || '',
           country: user.country || 'US',
-          totalApplications: 0,
-          successRate: 0,
-          interviewRate: 0,
-          offerCount: 0,
-          avgResponseTime: 0,
+          totalApplications,
+          successRate: Math.round((offers / totalApplications) * 100),
+          interviewRate: Math.round((interviews / totalApplications) * 100),
+          offerCount: offers,
+          avgResponseTime,
           lastActive: user.updatedAt,
-          rank: 0
+          rank: 0,
         }
-      }
+      })
+      .filter((user) => user.totalApplications > 0)
 
-      const interviews = applications.filter(app => 
-        ['INTERVIEW', 'OFFER'].includes(app.status)
-      ).length
-      
-      const offers = applications.filter(app => app.status === 'OFFER').length
-      const responses = applications.filter(app => app.status !== 'APPLIED').length
-      
-      // Calculate average response time
-      const responseTimes = applications
-        .filter(app => app.status !== 'APPLIED')
-        .map(app => {
-          const applied = new Date(app.appliedDate).getTime()
-          const responded = new Date(app.lastUpdated).getTime()
-          return Math.ceil((responded - applied) / (1000 * 60 * 60 * 24)) // days
-        })
-      
-      const avgResponseTime = responseTimes.length > 0 
-        ? Math.round(responseTimes.reduce((sum, time) => sum + time, 0) / responseTimes.length)
-        : 0
-
-      return {
-        id: user.id,
-        username: user.username,
-        firstName: user.firstName || '',
-        lastName: user.lastName || '',
-        country: user.country || 'US',
-        totalApplications,
-        successRate: Math.round((offers / totalApplications) * 100),
-        interviewRate: Math.round((interviews / totalApplications) * 100),
-        offerCount: offers,
-        avgResponseTime,
-        lastActive: user.updatedAt,
-        rank: 0
-      }
-    }).filter(user => user.totalApplications > 0) // Only include users with applications
-
-    // Sort based on metric
     leaderboardData.sort((a, b) => {
+      let primary = 0
       switch (metric) {
+        case 'applications':
         case 'totalApps':
-          return b.totalApplications - a.totalApplications
+          primary = b.totalApplications - a.totalApplications
+          break
         case 'success':
-          if (b.successRate === a.successRate) {
-            return b.totalApplications - a.totalApplications // Tiebreaker
-          }
-          return b.successRate - a.successRate
+          primary = b.successRate - a.successRate
+          break
+        case 'interviews':
         case 'interviewRate':
-          if (b.interviewRate === a.interviewRate) {
-            return b.totalApplications - a.totalApplications
-          }
-          return b.interviewRate - a.interviewRate
+          primary = b.interviewRate - a.interviewRate
+          break
+        case 'offers':
         case 'offerRate':
-          if (b.offerCount === a.offerCount) {
-            return b.totalApplications - a.totalApplications
-          }
-          return b.offerCount - a.offerCount
-        case 'speed':
-          // Lower response time is better, but filter out 0s
+          primary = b.offerCount - a.offerCount
+          break
+        case 'speed': {
           const aTime = a.avgResponseTime || 999
           const bTime = b.avgResponseTime || 999
-          if (aTime === bTime) {
-            return b.totalApplications - a.totalApplications
-          }
-          return aTime - bTime
+          primary = aTime - bTime
+          break
+        }
         default:
-          return b.totalApplications - a.totalApplications
+          primary = b.totalApplications - a.totalApplications
       }
+      if (primary !== 0) return primary
+      // Stable tie-break: username so seed ranks stay predictable
+      return a.username.localeCompare(b.username)
     })
 
-    // Assign ranks
     leaderboardData.forEach((user, index) => {
       user.rank = index + 1
     })
 
-    // Limit results
     const limitedResults = leaderboardData.slice(0, limit)
+    const currentUser = leaderboardData.find((user) => user.id === session.user.id) || null
 
-    // Find current user's rank if not in top results
-    const currentUserRank = leaderboardData.findIndex(user => user.id === session.user.id)
-    const currentUser = currentUserRank !== -1 ? leaderboardData[currentUserRank] : null
-
-    // Get summary statistics
     const totalUsers = leaderboardData.length
-    const avgApplications = Math.round(
-      leaderboardData.reduce((sum, user) => sum + user.totalApplications, 0) / totalUsers
-    )
-    const avgSuccessRate = Math.round(
-      leaderboardData.reduce((sum, user) => sum + user.successRate, 0) / totalUsers
-    )
+    const avgApplications =
+      totalUsers === 0
+        ? 0
+        : Math.round(
+            leaderboardData.reduce((sum, user) => sum + user.totalApplications, 0) / totalUsers
+          )
+    const avgSuccessRate =
+      totalUsers === 0
+        ? 0
+        : Math.round(
+            leaderboardData.reduce((sum, user) => sum + user.successRate, 0) / totalUsers
+          )
 
     return NextResponse.json({
       leaderboard: limitedResults,
@@ -215,14 +217,12 @@ export async function GET(request: NextRequest) {
         avgSuccessRate,
         period,
         metric,
-        country
-      }
+        country,
+        scope,
+      },
     })
   } catch (error) {
     console.error('Error fetching leaderboard:', error)
-    return NextResponse.json(
-      { error: 'Internal server error' },
-      { status: 500 }
-    )
+    return NextResponse.json({ error: 'Internal server error' }, { status: 500 })
   }
-} 
+}

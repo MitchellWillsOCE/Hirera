@@ -181,7 +181,10 @@ export function JobCard({
                 Skills & Tags
               </div>
               <div className="flex flex-wrap gap-1">
-                {job.tags.slice(0, 3).map((tag, index) => (
+                {job.tags.slice(0, 3).map((tag, index) => {
+                  const tagName = typeof tag === 'string' ? tag : tag?.tag?.name || tag?.name || ''
+                  if (!tagName) return null
+                  return (
                   <motion.div
                     key={index}
                     initial={{ opacity: 0, scale: 0.8 }}
@@ -193,10 +196,11 @@ export function JobCard({
                       variant="secondary"
                       className="text-xs bg-blue-50 text-blue-700 dark:bg-blue-900/20 dark:text-blue-300 hover:bg-blue-100 transition-colors duration-200"
                     >
-                      {tag}
+                      {tagName}
                     </Badge>
                   </motion.div>
-                ))}
+                  )
+                })}
                 {job.tags.length > 3 && (
                   <Badge variant="secondary" className="text-xs">
                     +{job.tags.length - 3} more

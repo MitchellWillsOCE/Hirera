@@ -17,6 +17,7 @@ export interface CreateJobApplicationData {
   status?: JobStatus
   priority?: Priority
   appliedDate?: Date
+  tags?: string[]
 }
 
 export interface UpdateJobApplicationData extends Partial<CreateJobApplicationData> {
@@ -54,22 +55,51 @@ export class JobApplicationsService extends BaseService {
    */
   async create(userId: string, data: CreateJobApplicationData): Promise<ServiceResponse<JobApplication>> {
     try {
+      const { tags: tagNames = [], ...jobFields } = data
+
       const jobApplication = await prisma.jobApplication.create({
         data: {
-          ...data,
+          ...jobFields,
           userId,
-          status: data.status || JobStatus.APPLIED,
-          priority: data.priority || Priority.MEDIUM,
-          appliedDate: data.appliedDate || new Date(),
-          salaryCurrency: data.salaryCurrency || 'USD'
+          status: jobFields.status || JobStatus.APPLIED,
+          priority: jobFields.priority || Priority.MEDIUM,
+          appliedDate: jobFields.appliedDate || new Date(),
+          salaryCurrency: jobFields.salaryCurrency || 'USD',
         },
         include: {
           tags: {
             include: {
-              tag: true
-            }
-          }
+              tag: true,
+            },
+          },
+        },
+      })
+
+      if (tagNames.length > 0) {
+        for (const name of tagNames) {
+          const trimmed = name.trim()
+          if (!trimmed) continue
+          const tag = await prisma.tag.upsert({
+            where: { name: trimmed },
+            create: { name: trimmed },
+            update: {},
+          })
+          await prisma.jobApplicationTag.create({
+            data: {
+              jobApplicationId: jobApplication.id,
+              tagId: tag.id,
+            },
+          })
         }
+      }
+
+      const withTags = await prisma.jobApplication.findUnique({
+        where: { id: jobApplication.id },
+        include: {
+          tags: {
+            include: { tag: true },
+          },
+        },
       })
 
       // Clear user's cache
@@ -77,12 +107,17 @@ export class JobApplicationsService extends BaseService {
       this.clearCache(`user:${userId}:stats`)
 
       // Log activity
-      await this.logActivity(userId, jobApplication.id, 'CREATED', `Created application for ${data.jobTitle} at ${data.company}`)
+      await this.logActivity(
+        userId,
+        jobApplication.id,
+        'CREATED',
+        `Created application for ${data.jobTitle} at ${data.company}`
+      )
 
       // Update goal progress for new application
       await goalsService.updateGoalProgress(userId, undefined, jobApplication.status)
 
-      return this.success(jobApplication)
+      return this.success(withTags || jobApplication)
     } catch (error) {
       return this.handleError(error)
     }
@@ -235,20 +270,38 @@ export class JobApplicationsService extends BaseService {
         return { success: false, error: 'Job application not found', code: 'NOT_FOUND' }
       }
 
+      const { tags: tagNames, ...jobFields } = data as UpdateJobApplicationData & { tags?: string[] }
+
       const jobApplication = await prisma.jobApplication.update({
         where: { id: applicationId },
         data: {
-          ...data,
-          lastUpdated: new Date()
+          ...jobFields,
+          lastUpdated: new Date(),
         },
         include: {
           tags: {
             include: {
-              tag: true
-            }
-          }
-        }
+              tag: true,
+            },
+          },
+        },
       })
+
+      if (Array.isArray(tagNames)) {
+        await prisma.jobApplicationTag.deleteMany({ where: { jobApplicationId: applicationId } })
+        for (const name of tagNames) {
+          const trimmed = name.trim()
+          if (!trimmed) continue
+          const tag = await prisma.tag.upsert({
+            where: { name: trimmed },
+            create: { name: trimmed },
+            update: {},
+          })
+          await prisma.jobApplicationTag.create({
+            data: { jobApplicationId: applicationId, tagId: tag.id },
+          })
+        }
+      }
 
       // Clear caches
       this.clearCache(`job:${applicationId}`)
